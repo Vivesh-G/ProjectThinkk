@@ -1,4 +1,5 @@
 import os
+import logging
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from dotenv import load_dotenv
@@ -8,6 +9,7 @@ import database
 
 
 load_dotenv()
+logger = logging.getLogger(__name__)
 
 # Load API key
 GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
@@ -93,11 +95,12 @@ async def chat(request: ChatRequest):
         await database.save_context_to_db(session_id, user_input, bot_response)
 
     except Exception as e:
-        print(f"Error generating content with Langchain: {e}")
+        logger.error(f"Error generating content with Langchain: {e}", exc_info=True)
         # Check if the error is a rate limit error and provide a user-friendly message
         if "429" in str(e) or "ResourceExhausted" in str(e):
              raise HTTPException(status_code=429, detail="Our AI is currently experiencing high traffic. Please try again in a moment.")
-        raise HTTPException(status_code=500, detail=f"Error generating response: {str(e)}")
+        # Fix: Prevent leaking internal error details to the client
+        raise HTTPException(status_code=500, detail="An internal error occurred while generating the response.")
 
     return ChatResponse(response=bot_response, mode=current_mode, session_id=session_id)
 
@@ -108,4 +111,6 @@ async def clear_chat(request: ClearChatRequest):
         await database.clear_chat_history(request.session_id)
         return {"message": f"Chat history cleared for session {request.session_id}"}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.error(f"Error clearing chat history: {e}", exc_info=True)
+        # Fix: Prevent leaking internal error details to the client
+        raise HTTPException(status_code=500, detail="An internal error occurred while clearing chat history.")
