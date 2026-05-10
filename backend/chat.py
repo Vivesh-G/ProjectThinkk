@@ -93,11 +93,12 @@ async def chat(request: ChatRequest):
         await database.save_context_to_db(session_id, user_input, bot_response)
 
     except Exception as e:
+        # Sentinel Note: Log the raw error internally, but return a generic message to the client to prevent Information Exposure.
         print(f"Error generating content with Langchain: {e}")
         # Check if the error is a rate limit error and provide a user-friendly message
         if "429" in str(e) or "ResourceExhausted" in str(e):
              raise HTTPException(status_code=429, detail="Our AI is currently experiencing high traffic. Please try again in a moment.")
-        raise HTTPException(status_code=500, detail=f"Error generating response: {str(e)}")
+        raise HTTPException(status_code=500, detail="An internal server error occurred while generating the response.")
 
     return ChatResponse(response=bot_response, mode=current_mode, session_id=session_id)
 
@@ -108,4 +109,6 @@ async def clear_chat(request: ClearChatRequest):
         await database.clear_chat_history(request.session_id)
         return {"message": f"Chat history cleared for session {request.session_id}"}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        # Sentinel Note: Prevent information disclosure by catching the error here and returning a generic 500.
+        print(f"Error clearing chat history: {e}")
+        raise HTTPException(status_code=500, detail="An internal server error occurred while clearing the chat.")
