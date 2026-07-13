@@ -75,7 +75,7 @@ async def chat(request: ChatRequest):
 
     # Configure Gemini LLM
     try:
-        llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash", google_api_key=GOOGLE_API_KEY, temperature=0.7)
+        llm = ChatGoogleGenerativeAI(model="gemini-3.1-flash-lite", google_api_key=GOOGLE_API_KEY, temperature=0.7)
     except Exception as e:
         raise RuntimeError(f"Error initializing Langchain Gemini model: {str(e)}")
 
