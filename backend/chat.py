@@ -25,6 +25,40 @@ if not ANSWER_PROMPT_TEMPLATE:
 
 router = APIRouter()
 
+
+def extract_text(content) -> str:
+    """Flatten LangChain message content into a plain string.
+
+    Newer Gemini models return their answer in multiple parts, so
+    ``AIMessage.content`` can be a list of strings or content blocks
+    (e.g. ``[{"type": "text", "text": "..."}]``) instead of a string.
+    Only visible text blocks are kept; reasoning/thinking blocks are skipped.
+    """
+    if content is None:
+        return ""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, dict):
+        if content.get("type") in ("thinking", "reasoning"):
+            return ""
+        text = content.get("text")
+        return text if isinstance(text, str) else ""
+    if isinstance(content, (list, tuple)):
+        parts = []
+        for block in content:
+            if isinstance(block, str):
+                parts.append(block)
+            elif isinstance(block, dict):
+                block_type = block.get("type")
+                if block_type in ("thinking", "reasoning"):
+                    continue
+                text = block.get("text")
+                if isinstance(text, str):
+                    parts.append(text)
+        return "".join(parts)
+    return str(content)
+
+
 # --- Pydantic Models ---
 class ChatRequest(BaseModel):
     session_id: str
@@ -88,7 +122,9 @@ async def chat(request: ChatRequest):
             "chat_history": history
         })
         
-        bot_response = response_dict.content
+        bot_response = extract_text(response_dict.content)
+        if not bot_response:
+            raise ValueError("Gemini returned an empty response.")
         # Manually save context to our persistent DB
         await database.save_context_to_db(session_id, user_input, bot_response)
 
