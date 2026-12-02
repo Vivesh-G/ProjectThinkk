@@ -10,6 +10,7 @@ interface MessageInputProps {
   setMode: (mode: 'reflection' | 'answer') => void;
   handleGiveAnswer: () => void;
   giveAnswerRequested: boolean;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   messages: any[];
   textareaRef: React.RefObject<HTMLTextAreaElement | null>;
 }

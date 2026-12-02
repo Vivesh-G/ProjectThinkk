@@ -49,6 +49,7 @@ export default function ChatMessages({ messages, isThinking, mode, messagesConta
               )}
               <ReactMarkdown
                 components={{
+                  // eslint-disable-next-line @typescript-eslint/no-unused-vars
                   p: ({node, ...props}) => <p className="prose prose-invert prose-sm sm:prose-base" {...props} />,
                 }}
               >
